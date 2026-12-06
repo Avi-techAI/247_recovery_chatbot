@@ -4,6 +4,8 @@ A customer-support chatbot for **[Recovery 24x7 Scotland](https://recovery247sco
 
 > Hybrid retrieval found the right passage **first** for 65% of test questions, compared with 35% for keyword search alone and 60% for semantic search alone (MRR 0.75 vs 0.59 / 0.68).
 
+![Chat demo](images/app.png)
+
 ---
 
 ## The use case
