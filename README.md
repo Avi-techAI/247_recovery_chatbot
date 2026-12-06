@@ -16,7 +16,7 @@ Customers who contact a recovery company are often stressed and standing at the 
 - understand both exact terms ("M77", "V5C", "EV") and everyday wording ("my battery died", "loan car")
 - say it doesn't know, and give the phone number, rather than invent an answer
 
-The knowledge base contains a Q&A section, business facts and rules for the chatbot. It is in [`data/recovery-24x7-scotland-knowledge-base.pdf`](data/recovery-24x7-scotland-knowledge-base.pdf).
+The knowledge base contains a Q&A section, business facts and rules for the chatbot. The PDF itself is not included in this repository.
 
 ## What it does
 
@@ -100,7 +100,7 @@ LangChain · FAISS · rank_bm25 · sentence-transformers (all-MiniLM-L6-v2) · H
 
 1. Open [`247Recovery_hybrid_rag_bot.ipynb`](247Recovery_hybrid_rag_bot.ipynb) in Google Colab: [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Avi-techAI/247_recovery_chatbot/blob/main/247Recovery_hybrid_rag_bot.ipynb)
 2. Go to **Runtime → Change runtime type → T4 GPU**.
-3. Run the cells from top to bottom. When asked, upload the PDF from the `data/` folder, or any other PDF you want to try.
+3. Run the cells from top to bottom. When asked, upload a PDF. The original knowledge base isn't included, but any text-based PDF works, such as an FAQ, a handbook or a policy document. For other documents, change `SYSTEM_PROMPT` in the notebook to describe your own use case.
 4. The last cell launches the Gradio app and prints a public `gradio.live` link.
 
 Requirements (installed by the first cell):
@@ -112,4 +112,4 @@ faiss-cpu pypdf rank_bm25 sentence-transformers transformers accelerate gradio
 
 ## Data and models
 
-The knowledge base PDF in `data/` belongs to Recovery 24x7 Scotland and is included as a real-world example. The models are downloaded from Hugging Face under their own licenses: all-MiniLM-L6-v2 (Apache 2.0) and Qwen2.5-1.5B-Instruct (Apache 2.0).
+The knowledge base PDF belongs to Recovery 24x7 Scotland and is not included in this repository. The models are downloaded from Hugging Face under their own licenses: all-MiniLM-L6-v2 (Apache 2.0) and Qwen2.5-1.5B-Instruct (Apache 2.0).
