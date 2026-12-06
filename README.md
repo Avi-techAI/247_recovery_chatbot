@@ -29,6 +29,10 @@ The knowledge base contains a Q&A section, business facts and rules for the chat
 5. **Generates an answer** with Qwen2.5-1.5B-Instruct, using *only* the retrieved chunks. If the answer isn't there, it says it doesn't know.
 6. **Keeps the customer view clean.** Page citations are shown in a separate developer panel.
 
+**Developer view.** For each answer, it shows the model's page citation and the chunks retrieved by hybrid search, with their RRF scores:
+
+![Developer view](images/dev_view.png)
+
 ## Pipeline
 
 ```mermaid
