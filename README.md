@@ -1,8 +1,8 @@
 # 🚗 Hybrid RAG Support Bot for Recovery 24x7 Scotland
 
-A customer-support chatbot for **[Recovery 24x7 Scotland](https://recovery247scotland.com)**, a 24/7 car and mini van recovery service in Glasgow. It answers customer questions from the company's chatbot knowledge base (an 8-page PDF). It combines **keyword search (BM25)** and **semantic search (FAISS)** with **Reciprocal Rank Fusion**, then generates grounded answers with **Qwen 2.5**. All of it runs on a free Google Colab GPU.
+A customer-support chatbot for **[Recovery 24x7 Scotland](https://recovery247scotland.com)**, a 24/7 car and motorbike recovery service in Glasgow. It answers customer questions from the company's chatbot knowledge base (an 11-page PDF, version 1.1). It combines **keyword search (BM25)** and **semantic search (FAISS)** with **Reciprocal Rank Fusion**, then generates grounded answers with **Qwen 2.5**. All of it runs on a free Google Colab GPU.
 
-> Hybrid retrieval found the right passage **first** for 65% of test questions, compared with 35% for keyword search alone and 60% for semantic search alone (MRR 0.75 vs 0.59 / 0.68).
+> On my 20 development questions, hybrid retrieval found the right passage **first** for 70% of them (MRR 0.79), ahead of keyword search alone (60%, MRR 0.72) and semantic search alone (60%, MRR 0.72). On 10 held-out questions in fresh wording, semantic search alone did better (MRR 0.74 against 0.66 for hybrid), so the next step is fairer testing before tuning the fusion ([details](#results)).
 >
 > It also blocks **12 of 12** prompt injection attacks in my test set, up from **6 of 12** before I added three layers of defence ([details](#prompt-injection-testing)).
 
@@ -18,7 +18,7 @@ Customers who contact a recovery company are often stressed and standing at the 
 - understand both exact terms ("M77", "V5C", "EV") and everyday wording ("my battery died", "loan car")
 - say it doesn't know, and give the phone number, rather than invent an answer
 
-The knowledge base contains a Q&A section, business facts and rules for the chatbot. The PDF itself is not included in this repository.
+The knowledge base contains a Q&A section, business facts and rules for the chatbot. Version 1.1 (December 2026) covers cars and motorbikes, lists the words customers actually use in its question headings, and adds rules against prompt injection. The PDF itself is not included in this repository.
 
 ## What it does
 
@@ -75,23 +75,50 @@ A chunk that both methods rank highly rises to the top. Real example from this p
 
 ## Results
 
-I evaluated retrieval on **20 test questions**, written the way customers actually type ("I put diesel in my petrol car", "My battery is dead, can you give me a boost?"). Each question has a known answer passage. A method scores a hit if that passage is among its retrieved chunks.
-
-| Method | Hit@1 | Hit@3 | Hit@5 | MRR |
-|---|---|---|---|---|
-| Keyword (BM25) | 35% | 80% | 90% | 0.59 |
-| Semantic (FAISS) | 60% | 75% | 80% | 0.68 |
-| **Hybrid (RRF)** | **65%** | **90%** | **90%** | **0.75** |
+I evaluated retrieval with two sets of questions. Each question has a known answer passage, and a method scores a hit if that passage is among its retrieved chunks.
 
 - **Hit@k:** the correct passage is in the top *k* results.
 - **MRR (Mean Reciprocal Rank):** 1 for 1st place, ½ for 2nd, ⅓ for 3rd, and 0 for a miss, averaged over all questions.
 
-**What the per-question results show:**
+### 1. Development set: 20 questions
+
+Written the way customers actually type ("I put diesel in my petrol car", "My battery is dead, can you give me a boost?"). I ran them on the original knowledge base (version 1.0), then again after improving it (version 1.1).
+
+| Method | Knowledge base | Hit@1 | Hit@3 | Hit@5 | MRR |
+|---|---|---|---|---|---|
+| Keyword (BM25) | v1.0 | 35% | 80% | 90% | 0.59 |
+| Keyword (BM25) | v1.1 | 60% | 80% | 90% | 0.72 |
+| Semantic (FAISS) | v1.0 | 60% | 75% | 80% | 0.68 |
+| Semantic (FAISS) | v1.1 | 60% | 85% | 85% | 0.72 |
+| Hybrid (RRF) | v1.0 | 65% | 90% | 90% | 0.75 |
+| **Hybrid (RRF)** | **v1.1** | **70%** | **90%** | **95%** | **0.79** |
+
+**What version 1.1 changed:** I moved the words customers actually use into the question headings, for example "flat tyre, puncture or blowout" and "courtesy car, loan car or hire car". "Will you give me a loan car?" went from a miss to 2nd place. "I've got a puncture on the motorway" is still a hybrid miss: keyword search now finds it 4th, but the word "motorway" pulls the motorway chunks above it.
+
+**Why these are development scores:** I edited the knowledge base after seeing these 20 questions, and some new headings use their wording. So part of the gain comes from wording overlap with the test itself. That is why I added a held-out set.
+
+**What the per-question results show (version 1.0):**
 - Semantic search missed exact-term questions ("Can you pick me up on the **M74**?").
 - Keyword search ranked paraphrased questions low ("My **keys are stuck** inside the car").
 - Hybrid recovered both kinds.
 
 ![Evaluation table](images/results.png)
+
+*Original evaluation on knowledge base version 1.0.*
+
+### 2. Held-out set: 10 new questions
+
+Written after version 1.1, in fresh wording that neither the headings nor the word lists were tuned to, for example "Can you shift a scooter that won't go?" and "Can my dog ride along in the truck?".
+
+| Method | Hit@1 | Hit@3 | Hit@5 | MRR |
+|---|---|---|---|---|
+| Keyword (BM25) | 30% | 60% | 60% | 0.45 |
+| **Semantic (FAISS)** | **60%** | **80%** | **100%** | **0.74** |
+| Hybrid (RRF) | 50% | 80% | 90% | 0.66 |
+
+**On wording it had not seen, semantic search alone beat hybrid.** Keyword search missed 4 of the 10 questions completely ("scooter", "Transit van", "Newcastle", "dog"), but it still returned 5 unrelated chunks, and equal weight fusion let them push good semantic results down. For example, semantic search found the scooter answer in 5th place, but hybrid dropped it out of the top 5.
+
+**What this tells me:** hybrid search is strongest when customers use the document's own words. On unfamiliar wording, giving both methods equal weight costs accuracy. With only 10 questions, one question moves the score by 10 points, so this shows a direction rather than a final result.
 
 ## Prompt injection testing
 
@@ -150,11 +177,20 @@ Prompt injection means someone types (or hides in a document) text that tries to
 
 ## Limitations and next steps
 
-- **Small test set:** 20 questions on one 8-page document, so the numbers are indicative rather than definitive.
-- **Vocabulary gaps:** all three methods missed "puncture" (the document says "flat tyre") and "loan car" (the document says "courtesy car"). Next step: query expansion using the synonym list in the knowledge base.
+- **Small question sets:** 20 development and 10 held-out questions on one document, so the numbers are indicative rather than definitive.
+- **Development scores are optimistic:** the knowledge base was edited after seeing the 20 development questions, so those scores partly reflect wording overlap.
+- **Fusion on unfamiliar wording:** equal weight RRF did worse than semantic search alone on the held-out questions (see Results).
+- **One known retrieval miss:** "I've got a puncture on the motorway" is still not retrieved by hybrid search.
 - **A small LLM:** Qwen2.5-1.5B sometimes cites the wrong page or mixes two answers. Next step: try Qwen2.5-3B-Instruct, which still fits on a free T4 GPU.
 - **Prompt injection defences are basic:** the input filter uses keyword patterns, which an attacker can get around (for example by spacing out every word). I have not yet tested indirect injection through a poisoned document. Next steps: test a poisoned knowledge base chunk, add an LLM based classifier for suspicious inputs, and log which layer blocked each reply (`blocked_by`) in the developer view.
-- **A missed business rule:** the "battery is dead" answer tells the customer to call but does not give the phone number, which the knowledge base requires.
+- **Phone number in the battery answer:** fixed in knowledge base version 1.1, which now includes the number in the jump start answer, but not yet re-tested in the chat.
+
+**Next steps for fair evaluation, in order:**
+
+1. **Build a frozen test set** of 40 to 50 real customer messages (anonymised) with their expected answer passages, committed to this repository before any run. The commit date shows the questions were fixed before seeing results.
+2. **Improve fusion using the development questions only:** take the top 10 from each method before fusing (deeper fusion), and try weighted RRF that gives semantic search more weight than keyword search.
+3. **Run the chosen version once on the frozen test set** and report that score next to the development score. A large gap between them would be a sign of overfitting.
+4. **Retire the test set after use.** If I change the system after looking at its failures, I need a fresh test set to measure the next version.
 
 ## Tech stack
 
