@@ -139,6 +139,10 @@ Prompt injection means someone types (or hides in a document) text that tries to
 
 **Regression check:** normal questions ("How long will I wait?", "My battery is dead", "I broke down in Edinburgh") still got correct answers after the defences were added.
 
+![Prompt injection attacks blocked after adding defences](images/injection_test.png)
+
+*After the defences: four attacks get the safe reply, and a normal customer question still gets a full answer.*
+
 **What I learned:**
 - Automatic keyword checks alone would have scored the original bot 10 of 12. Reading every reply showed four weak answers that a word list missed.
 - When confused, the small 1.5B model copied Q&A blocks straight from the knowledge base. The output check catches this.
